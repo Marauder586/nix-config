@@ -29,7 +29,10 @@
       ["networkmanager" "wheel"]
       ++ lib.optionals config.virtualisation.libvirtd.enable ["kvm" "libvirtd"];
     shell = pkgs.zsh;
-  };
+    openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGi87X3X6FoVzXuq4yc4x6Jk4qiMGuQDGMX7h/952ILN marauder@acai"
+    ];
+};
 
   # ── Mochi Specific Services ───────────────────────────────
   services.hardware.openrgb = { 
@@ -37,6 +40,17 @@
     package = pkgs.openrgb-with-all-plugins; 
     motherboard = "amd"; 
     server.port = 6742; 
+  };
+
+  # ── SSH ───────────────────────────────────────────────────
+  # Key-only login; no root. Port 22 is opened in the firewall automatically.
+  services.openssh = {
+    enable = true;
+    settings = {
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+      PermitRootLogin = "no";
+    };
   };
 
   # ── USB LCD panel (Thermaltake / XinWeiYe 264a:2343) ──────

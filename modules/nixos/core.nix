@@ -1,11 +1,14 @@
 # Always-on base NixOS configuration: locale, nix settings, containers, and
 # the universal xdg-portal fallback. Every real NixOS host imports this
 # (see hosts/*.nix) — there's no flag, importing it is what turns it on.
-{...}: {
-  flake.modules.nixos.core = {pkgs, ...}: {
+{ ... }: {
+  flake.modules.nixos.core = { pkgs, ... }: {
     # ── Nix ───────────────────────────────────────────────────
     nixpkgs.config.allowUnfree = true;
-    nix.settings.experimental-features = "nix-command flakes";
+    nix.settings.experimental-features = [
+      "nix-command"
+      "flakes"
+    ];
 
     # ── Locale / timezone ─────────────────────────────────────
     time.timeZone = "America/New_York";
@@ -51,8 +54,11 @@
     # base aspect only needs to know about the universal gtk fallback.
     xdg.portal = {
       enable = true;
-      extraPortals = [pkgs.xdg-desktop-portal-gtk];
+      extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
     };
-    environment.pathsToLink = ["/share/xdg-desktop-portal" "/share/applications"];
+    environment.pathsToLink = [
+      "/share/xdg-desktop-portal"
+      "/share/applications"
+    ];
   };
 }
