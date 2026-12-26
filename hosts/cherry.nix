@@ -33,6 +33,7 @@
             # core sets EDITOR / git core.editor to hx; pull in just Helix
             # rather than the whole `development` toolchain.
             config.flake.modules.homeManager.helix
+            config.flake.modules.homeManager.direnv # nix-direnv for project flakes
             config.flake.modules.homeManager.remote-ai
             config.flake.modules.homeManager.pi-agent
             config.flake.modules.homeManager.homelab-clients

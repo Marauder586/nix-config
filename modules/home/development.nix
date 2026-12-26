@@ -4,12 +4,10 @@
 # modules/home/remote-ai.nix (Claude Code, a separate aspect).
 {config, ...}: {
   flake.modules.homeManager.development = {pkgs, ...}: {
-    imports = [config.flake.modules.homeManager.helix];
-
-    programs.direnv = {
-      enable = true;
-      nix-direnv.enable = true;
-    };
+    imports = [
+      config.flake.modules.homeManager.helix
+      config.flake.modules.homeManager.direnv
+    ];
 
     home.packages =
       (with pkgs; [

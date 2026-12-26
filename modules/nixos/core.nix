@@ -33,6 +33,9 @@
       podman-compose
       vim
       wget
+      # terminfo for kitty, so SSH sessions from kitty (TERM=xterm-kitty)
+      # render correctly — without it zsh can't redraw autosuggestions.
+      kitty.terminfo
     ];
 
     # ── Containerization Runner ───────────────────────────────
