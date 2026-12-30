@@ -2845,7 +2845,9 @@ language-servers = [ "just-lsp" ]
 comment-token = "#"
 indent = { tab-width = 4, unit = "    " }
 auto-format = true
-formatter = { command = "just", args = ["--dump"] } # Please see: https://github.com/helix-editor/helix/issues/9703
+# `just --dump` reads the justfile from disk, not stdin, so it reverted unsaved edits.
+# Write the buffer to a temp file beside the real one (keeps relative `import`s working) and dump that.
+formatter = { command = "sh", args = ["-c", "tmp=$(mktemp \"$(dirname \"$1\")/.justfmt.XXXXXX\") || exit 1; trap 'rm -f \"$tmp\"' EXIT; cat > \"$tmp\" && just --justfile \"$tmp\" --dump", "_", "%{buffer_name}"] } # Please see: https://github.com/helix-editor/helix/issues/9703
 
 [[grammar]]
 name = "just"
