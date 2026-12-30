@@ -14,6 +14,8 @@
     stylix.autoEnable = true;
     stylix.targets.zellij.enable = true;
     stylix.targets.bat.enable = true;
+    # GNOME makes Stylix default Qt to the "gnome" platform, which it cannot theme.
+    stylix.targets.qt.platform = "qtct";
 
     programs.kitty = lib.mkForce {
       enable = true;
