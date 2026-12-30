@@ -48,7 +48,7 @@
       marksman
       metals
       nil
-      nixfmt-rfc-style
+      nixfmt
       ocamlPackages.ocaml-lsp
       omnisharp-roslyn
       openscad-lsp

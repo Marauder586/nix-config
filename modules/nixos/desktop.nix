@@ -22,6 +22,10 @@
     stylix.enable = true;
     stylix.base16Scheme = lib.mkDefault "${pkgs.base16-schemes}/share/themes/catppuccin-mocha.yaml";
     stylix.image = lib.mkDefault ../../comfy-home.png;
+    stylix.polarity = lib.mkDefault "dark";
+    # Stylix picks "gnome" when GNOME is enabled, but its home-manager Qt
+    # target only supports qtct (and qtct also works under Hyprland).
+    stylix.targets.qt.platform = lib.mkForce "qtct";
 
     # Firefox system program (extensions/profile managed by home-manager)
     programs.firefox.enable = true;

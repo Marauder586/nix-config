@@ -41,8 +41,8 @@
 
   # ── Acai Specific Services ───────────────────────────────
   services.xserver = {
-    layout = "us";
-    xkbVariant = "dvorak";
+    xkb.layout = "us";
+    xkb.variant = "dvorak";
   };
   console.useXkbConfig = true;
 

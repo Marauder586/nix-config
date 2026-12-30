@@ -6,6 +6,10 @@
       kubectl
       k9s
       kubernetes-helm
+      clusterctl
+      istioctl
+      cilium-cli
+      kind
     ];
   };
 }

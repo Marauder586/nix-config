@@ -7,9 +7,9 @@
 # flake-parts declares `flake.nixosConfigurations` itself (as a mergeable
 # lazyAttrsOf), but has no equivalent for home-manager's standalone
 # `homeConfigurations` — declare it the same way, mirroring flake-parts'
-# own modules/nixosConfigurations.nix, so hosts/hm-foreign.nix and
-# hosts/jetson-hm-foreign.nix can each contribute one entry instead of
-# conflicting over an undeclared attribute.
+# own modules/nixosConfigurations.nix, so hosts/hm-foreign.nix (and any
+# future standalone home-manager host) can each contribute one entry instead
+# of conflicting over an undeclared attribute.
 {
   inputs,
   lib,

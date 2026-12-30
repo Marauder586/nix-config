@@ -34,7 +34,7 @@
     after = ["graphical-session.target"];
     environment.DISPLAY = ":0";
     serviceConfig = {
-      ExecStartPre = "${pkgs.bash}/bin/bash -c 'for i in $(seq 1 60); do ${pkgs.xorg.xset}/bin/xset q >/dev/null 2>&1 && exit 0; sleep 1; done; exit 1'";
+      ExecStartPre = "${pkgs.bash}/bin/bash -c 'for i in $(seq 1 60); do ${pkgs.xset}/bin/xset q >/dev/null 2>&1 && exit 0; sleep 1; done; exit 1'";
       ExecStart = "${pkgs.spice-vdagent}/bin/spice-vdagent -x";
       Restart = "always";
       RestartSec = 2;

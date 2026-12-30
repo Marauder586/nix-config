@@ -36,65 +36,18 @@
       package = null;
       portalPackage = null;
 
-      # Home Manager 26.05 changed the default `configType` to "lua" (a very
-      # different, much newer config DSL) for configs whose home.stateVersion
-      # is >= 26.05, which this repo's is. Pin the traditional "hyprlang"
-      # format explicitly: it's what `settings` below is written for, what
-      # the vast majority of Hyprland documentation/examples still use, and
-      # what this repo's stylix hyprland target itself special-cases as the
-      # simpler branch.
-      configType = "hyprlang";
+      # Hyprland 0.57 dropped hyprlang entirely and only reads hyprland.lua.
+      configType = "lua";
 
-      settings = let
-        # Workspaces 1-9: bind by physical keycode (evdev 10-18 = the number
-        # row 1-9 on any layout) rather than by character, so the bind is
-        # layout-independent. Generates both the workspace-switch and
-        # move-window-to-workspace binds for each of the 9 keys.
-        workspaceBinds =
-          builtins.concatLists (
-            builtins.genList (
-              i: let
-                ws = i + 1;
-              in [
-                "$mod, code:1${toString i}, workspace, ${toString ws}"
-                "$mod SHIFT, code:1${toString i}, movetoworkspace, ${toString ws}"
-              ]
-            )
-            9
-          );
-      in {
-        "$mod" = "Alt_L"; # Kept as Alt_L (not SUPER): this host also runs
-        # GNOME on the same session-switcher (GDM), and GNOME leans heavily
-        # on the Super key for its own overview/shortcuts — staying off Super
-        # avoids muscle-memory collisions when hopping between the two.
-
-        monitor = [",preferred,auto,auto"]; # No hardware-specific monitor
-        # names to verify from here — falls back to Hyprland's own
-        # auto-detected preferred mode/position/scale.
-
-        env = [
-          "XCURSOR_SIZE,16"
-          "HYPRCURSOR_SIZE,16"
-        ]; # Matches the Xcursor.size = 16 set for XWayland below, so cursor
-        # size is consistent between native Wayland and XWayland clients.
-
-        exec-once = [
-          "mako" # Notification daemon — no systemd integration of its own,
-          # so it needs starting explicitly (unlike waybar/hypridle/
-          # hyprpaper/cliphist below, which register their own systemd user
-          # services bound to Hyprland's session target).
-          "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1"
-        ];
-
+      # Colors come from stylix.targets.hyprland, which merges its own
+      # `settings.config` into this as a separate hl.config() call.
+      settings.config = {
         general = {
           gaps_in = 4;
           gaps_out = 8;
           border_size = 2;
           layout = "dwindle";
           resize_on_border = true;
-          # col.active_border / col.inactive_border are left unset here —
-          # stylix.targets.hyprland supplies those from the active base16
-          # scheme.
         };
 
         decoration = {
@@ -106,27 +59,13 @@
             size = 4;
             passes = 2;
           };
-          # decoration.shadow.color likewise comes from the stylix target.
         };
 
-        animations = {
-          enabled = true;
-          bezier = "easeOutQuint, 0.23, 1, 0.32, 1";
-          animation = [
-            "windows, 1, 4, easeOutQuint"
-            "windowsOut, 1, 4, easeOutQuint, popin 80%"
-            "border, 1, 8, default"
-            "fade, 1, 4, default"
-            "workspaces, 1, 4, easeOutQuint"
-          ];
-        };
+        animations.enabled = true;
 
         dwindle = {
-          pseudotile = true;
           preserve_split = true;
         };
-
-        gestures.workspace_swipe = true;
 
         input = {
           kb_layout = "us";
@@ -134,83 +73,108 @@
           sensitivity = 0;
           touchpad.natural_scroll = true;
         };
-
-        # Float rules for the two GUI dialogs this Hyprland setup itself
-        # brings in — the GTK file-picker portal and the polkit agent — so
-        # they pop up as normal dialogs instead of getting tiled.
-        windowrulev2 = [
-          "float, class:^(xdg-desktop-portal-gtk)$"
-          "float, class:^(Polkit-gnome-authentication-agent-1)$"
-        ];
-
-        bind =
-          [
-            # ── Apps ──────────────────────────────────────────────────
-            "$mod, Q, exec, kitty"
-            "$mod, R, exec, wofi --show drun -i"
-
-            # ── Window management ────────────────────────────────────
-            "$mod, C, killactive,"
-            "$mod SHIFT, C, forcekillactive,"
-            "$mod, M, exit,"
-            "$mod, V, togglefloating,"
-            "$mod, F, fullscreen, 0"
-            "$mod, P, pseudo,"
-            "$mod, J, togglesplit,"
-
-            # ── Focus movement ────────────────────────────────────────
-            "$mod, left, movefocus, l"
-            "$mod, right, movefocus, r"
-            "$mod, up, movefocus, u"
-            "$mod, down, movefocus, d"
-
-            # ── Window movement ───────────────────────────────────────
-            "$mod SHIFT, left, movewindow, l"
-            "$mod SHIFT, right, movewindow, r"
-            "$mod SHIFT, up, movewindow, u"
-            "$mod SHIFT, down, movewindow, d"
-
-            # ── Scroll through workspaces ─────────────────────────────
-            "$mod, mouse_down, workspace, e+1"
-            "$mod, mouse_up, workspace, e-1"
-
-            # ── Clipboard history (cliphist, see services.cliphist below) ─
-            "$mod SHIFT, V, exec, cliphist list | wofi --dmenu | cliphist decode | wl-copy"
-
-            # ── Screenshots (grim + slurp; swappy for annotate, wl-copy
-            #    straight to clipboard) ──────────────────────────────────
-            ", Print, exec, grim - | swappy -f -"
-            "$mod, Print, exec, grim -g \"$(slurp)\" - | swappy -f -"
-            "$mod SHIFT, Print, exec, grim -g \"$(slurp)\" - | wl-copy"
-
-            # ── Lock ──────────────────────────────────────────────────
-            "$mod, L, exec, hyprlock"
-          ]
-          ++ workspaceBinds;
-
-        # Mouse move/resize.
-        bindm = [
-          "$mod, mouse:272, movewindow"
-          "$mod, mouse:273, resizewindow"
-        ];
-
-        # Media keys — work even when the session is locked (bindl), volume
-        # ones also repeat while held (bindel).
-        bindel = [
-          ", XF86AudioRaiseVolume, exec, wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"
-          ", XF86AudioLowerVolume, exec, wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
-          ", XF86AudioMute, exec, wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
-          ", XF86AudioMicMute, exec, wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"
-          ", XF86MonBrightnessUp, exec, brightnessctl set 5%+"
-          ", XF86MonBrightnessDown, exec, brightnessctl set 5%-"
-        ];
-        bindl = [
-          ", XF86AudioNext, exec, playerctl next"
-          ", XF86AudioPrev, exec, playerctl previous"
-          ", XF86AudioPlay, exec, playerctl play-pause"
-          ", XF86AudioStop, exec, playerctl stop"
-        ];
       };
+
+      extraConfig = ''
+        -- SUPER, not ALT: terminal apps (zellij) bind ALT combos, and
+        -- Hyprland would swallow them.
+        local mod = "SUPER"
+
+        -- No hardware-specific monitor names; use the preferred mode.
+        hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
+
+        -- Matches Xcursor.size = 16 set for XWayland below.
+        hl.env("XCURSOR_SIZE", "16")
+        hl.env("HYPRCURSOR_SIZE", "16")
+
+        hl.on("hyprland.start", function()
+          -- waybar/hypridle/hyprpaper/cliphist start from systemd user units
+          -- bound to hyprland-session.target; these two have none.
+          hl.exec_cmd("mako")
+          hl.exec_cmd("${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1")
+        end)
+
+        -- ── Animations ──────────────────────────────────────────────────
+        hl.curve("easeOutQuint", { type = "bezier", points = { {0.23, 1}, {0.32, 1} } })
+        hl.animation({ leaf = "windows",    enabled = true, speed = 4, bezier = "easeOutQuint" })
+        hl.animation({ leaf = "windowsOut", enabled = true, speed = 4, bezier = "easeOutQuint", style = "popin 80%" })
+        hl.animation({ leaf = "border",     enabled = true, speed = 8, bezier = "default" })
+        hl.animation({ leaf = "fade",       enabled = true, speed = 4, bezier = "default" })
+        hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "easeOutQuint" })
+
+        hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+
+        -- Float the GTK file-picker portal and the polkit agent instead of
+        -- tiling them.
+        hl.window_rule({ name = "float-portal", match = { class = "^(xdg-desktop-portal-gtk)$" }, float = true })
+        hl.window_rule({ name = "float-polkit", match = { class = "^(Polkit-gnome-authentication-agent-1)$" }, float = true })
+        hl.window_rule({ name = "float-pavucontrol", match = { class = "^(org.pulseaudio.pavucontrol)$" }, float = true })
+        hl.window_rule({ name = "float-blueman", match = { class = "^(.blueman-manager-wrapped)$" }, float = true })
+
+        -- ── Apps ────────────────────────────────────────────────────────
+        hl.bind(mod .. " + Return", hl.dsp.exec_cmd("kitty"))
+        hl.bind(mod .. " + R", hl.dsp.exec_cmd("wofi --show drun -i"))
+        hl.bind(mod .. " + E", hl.dsp.exec_cmd("kitty -e yazi"))
+
+        -- ── Window management ───────────────────────────────────────────
+        hl.bind(mod .. " + C", hl.dsp.window.close())
+        hl.bind(mod .. " + SHIFT + C", hl.dsp.window.kill())
+        hl.bind(mod .. " + M", hl.dsp.exec_cmd("wlogout"))
+        hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
+        hl.bind(mod .. " + F", hl.dsp.window.fullscreen())
+        hl.bind(mod .. " + P", hl.dsp.window.pseudo())
+        hl.bind(mod .. " + T", hl.dsp.layout("togglesplit"))
+
+        -- ── Focus / window movement ─────────────────────────────────────
+        -- Arrows and vim keys (h/j/k/l) both work.
+        local dirs = { left = "h", down = "j", up = "k", right = "l" }
+        for dir, vim in pairs(dirs) do
+          for _, key in ipairs({ dir, vim }) do
+            hl.bind(mod .. " + " .. key, hl.dsp.focus({ direction = dir }))
+            hl.bind(mod .. " + SHIFT + " .. key, hl.dsp.window.move({ direction = dir }))
+          end
+        end
+
+        -- ── Workspaces 1-9 ──────────────────────────────────────────────
+        -- Bound by physical keycode (evdev 10-18 = number row 1-9 on any
+        -- layout) so the binds are layout-independent.
+        for i = 1, 9 do
+          local key = "code:" .. (i + 9)
+          hl.bind(mod .. " + " .. key, hl.dsp.focus({ workspace = i }))
+          hl.bind(mod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
+        end
+        hl.bind(mod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
+        hl.bind(mod .. " + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
+
+        -- ── Mouse move/resize ───────────────────────────────────────────
+        hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
+        hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+        -- ── Clipboard history (cliphist, see services.cliphist below) ───
+        hl.bind(mod .. " + SHIFT + V", hl.dsp.exec_cmd("cliphist list | wofi --dmenu | cliphist decode | wl-copy"))
+
+        -- ── Screenshots (grim + slurp; swappy to annotate, wl-copy to
+        --    clipboard) ──────────────────────────────────────────────────
+        hl.bind("Print", hl.dsp.exec_cmd("grim - | swappy -f -"))
+        hl.bind(mod .. " + Print", hl.dsp.exec_cmd([[grim -g "$(slurp)" - | swappy -f -]]))
+        hl.bind(mod .. " + SHIFT + Print", hl.dsp.exec_cmd([[grim -g "$(slurp)" - | wl-copy]]))
+
+        -- ── Lock ────────────────────────────────────────────────────────
+        hl.bind(mod .. " + Escape", hl.dsp.exec_cmd("hyprlock"))
+
+        -- ── Media keys (work while locked; volume/brightness repeat) ────
+        local held = { locked = true, repeating = true }
+        hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"), held)
+        hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), held)
+        hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), held)
+        hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), held)
+        hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl set 5%+"), held)
+        hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"), held)
+        hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true })
+        hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
+        hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+        hl.bind("XF86AudioStop", hl.dsp.exec_cmd("playerctl stop"), { locked = true })
+      '';
     };
 
     # ── DPI / cursor (4K monitor) ─────────────────────────────────────────
@@ -247,7 +211,8 @@
             format-icons = {
               default = ["" "" ""];
             };
-            on-click = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
+            on-click = "pavucontrol";
+            on-click-right = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
           };
           network = {
             format-wifi = "{essid} ({signalStrength}%)";
@@ -282,7 +247,7 @@
         general = {
           lock_cmd = "pidof hyprlock || hyprlock";
           before_sleep_cmd = "loginctl lock-session";
-          after_sleep_cmd = "hyprctl dispatch dpms on";
+          after_sleep_cmd = "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'";
         };
         listener = [
           {
@@ -291,8 +256,8 @@
           }
           {
             timeout = 600;
-            on-timeout = "hyprctl dispatch dpms off";
-            on-resume = "hyprctl dispatch dpms on";
+            on-timeout = "hyprctl dispatch 'hl.dsp.dpms({ action = \"off\" })'";
+            on-resume = "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'";
           }
           {
             timeout = 900;
@@ -318,6 +283,17 @@
     # same wallpaper set for GNOME (see hosts/mochi-guest.nix).
 
     # ── App launcher ───────────────────────────────────────────────────────
+    # ── Power menu (bound to $mod + M) ─────────────────────────────────────
+    # No layout set: falls back to the package's lock/logout/suspend/
+    # hibernate/reboot/shutdown layout.
+    programs.wlogout.enable = true;
+
+    # ── Bluetooth tray applet (daemon in modules/nixos/hyprland.nix) ───────
+    services.blueman-applet.enable = true;
+
+    # ── File manager ───────────────────────────────────────────────────────
+    programs.yazi.enable = true;
+
     programs.wofi = {
       enable = true;
       settings = {
@@ -340,6 +316,12 @@
       grim
       slurp
       swappy
+
+      # Audio mixer (waybar volume click)
+      pavucontrol
+
+      # Wi-Fi from the terminal
+      iw
 
       # Media / brightness keys
       brightnessctl

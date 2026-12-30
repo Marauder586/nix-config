@@ -7,7 +7,11 @@
 # touch anything under services.desktopManager / services.displayManager.gdm
 # (see modules/nixos/desktop.nix for that).
 {...}: {
-  flake.modules.nixos.hyprland = {pkgs, ...}: {
+  flake.modules.nixos.hyprland = {
+    pkgs,
+    lib,
+    ...
+  }: {
     # `programs.hyprland.enable` on its own already:
     #   - installs Hyprland + xdg-desktop-portal-hyprland
     #   - sets xdg.portal.enable = true and registers the portal package
@@ -47,5 +51,13 @@
     # option), so it's declared here alongside the rest of the system-level
     # Hyprland wiring.
     security.pam.services.hyprlock = {};
+
+    # Secret Service for Chromium, git, etc. Also enables PAM unlock on
+    # login, which GDM's gdm-password stack follows.
+    services.gnome.gnome-keyring.enable = true;
+
+    # Bluetooth pairing UI; the tray applet is started from home-manager.
+    hardware.bluetooth.enable = lib.mkDefault true;
+    services.blueman.enable = true;
   };
 }

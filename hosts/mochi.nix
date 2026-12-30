@@ -15,6 +15,8 @@
 
       config.flake.modules.nixos.core
       config.flake.modules.nixos.desktop
+      config.flake.modules.nixos.hyprland
+      config.flake.modules.nixos.nix-ld
       config.flake.modules.nixos.audio
       config.flake.modules.nixos.virtualization
       config.flake.modules.nixos.gaming
@@ -39,6 +41,7 @@
             config.flake.modules.homeManager.communication
             config.flake.modules.homeManager.desktop-apps
             config.flake.modules.homeManager.desktop
+            config.flake.modules.homeManager.hyprland
             config.flake.modules.homeManager.gaming
             config.flake.modules.homeManager.virtualization
             config.flake.modules.homeManager.k8s

@@ -19,7 +19,7 @@
     };
     extraSpecialArgs = {inherit inputs;};
     modules = [
-      inputs.stylix.homeManagerModules.stylix
+      inputs.stylix.homeModules.stylix
       config.flake.modules.homeManager.core
       config.flake.modules.homeManager.development
       config.flake.modules.homeManager.k8s
