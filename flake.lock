@@ -21,11 +21,11 @@
         "superpowers": "superpowers"
       },
       "locked": {
-        "lastModified": 1796311658,
-        "narHash": "sha256-v+AUL83PqWSOE5+q8Ecr0Ya1+H6Eq3Z/jqv2+SKa2Uo=",
+        "lastModified": 1798751167,
+        "narHash": "sha256-OPGlA64jtkqk6ojHhgsrj9auLejAj5aifj0mPccaPII=",
         "owner": "Marauder586",
         "repo": "agent-harness",
-        "rev": "c1f58b5b2f0bb951ef30854b128e769580e9e9c3",
+        "rev": "f5663032817e5a52a8c1bbc44552385b56088723",
         "type": "github"
       },
       "original": {
